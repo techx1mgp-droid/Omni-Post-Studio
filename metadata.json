@@ -1,0 +1,6 @@
+{
+  "name": "Meridian Ad Studio",
+  "description": "Multi-channel social postmaker and ad campaign manager for Instagram, TikTok, Facebook, and YouTube with Gemini AI copywriting.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

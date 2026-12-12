@@ -1,0 +1,410 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global Safety Net (Default-Deny)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Primitive Helpers
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidChannels(channels) {
+      return channels is list
+        && channels.size() >= 1
+        && channels.size() <= 4
+        && channels.hasOnly(['instagram', 'tiktok', 'facebook', 'youtube']);
+    }
+
+    function isValidStringList(items, maxItems, maxItemLen) {
+      return items is list
+        && items.size() <= maxItems
+        && (items.size() == 0 || (items[0] is string && items[0].size() <= maxItemLen));
+    }
+
+    function isValidMapList(items, maxItems) {
+      return items is list
+        && items.size() <= maxItems
+        && (items.size() == 0 || items[0] is map);
+    }
+
+    // Validation Blueprint: SocialPost
+    function isValidPost(data) {
+      return data.keys().hasAll([
+          'ownerId', 'title', 'hook', 'caption', 'callToAction',
+          'hashtags', 'channels', 'mediaUrl', 'aspectRatio',
+          'status', 'scheduledFor', 'publishReceiptId', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'title', 'hook', 'caption', 'callToAction',
+          'hashtags', 'channels', 'mediaUrl', 'aspectRatio',
+          'status', 'scheduledFor', 'publishReceiptId', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.ownerId)
+        && data.ownerId == request.auth.uid
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 140
+        && data.hook is string && data.hook.size() <= 180
+        && data.caption is string && data.caption.size() >= 1 && data.caption.size() <= 2200
+        && data.callToAction is string && data.callToAction.size() <= 60
+        && isValidStringList(data.hashtags, 15, 40)
+        && isValidChannels(data.channels)
+        && data.mediaUrl is string && data.mediaUrl.size() <= 500
+        && data.aspectRatio in ['1:1', '4:5', '9:16', '16:9']
+        && data.status in ['draft', 'scheduled', 'published', 'archived']
+        && data.scheduledFor is string && data.scheduledFor.size() <= 64
+        && data.publishReceiptId is string && data.publishReceiptId.size() <= 128
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // Validation Blueprint: AdCampaign
+    function isValidCampaign(data) {
+      return data.keys().hasAll([
+          'ownerId', 'name', 'objective', 'channels', 'status',
+          'dailyBudget', 'totalSpend', 'impressions', 'clicks',
+          'conversions', 'roas', 'targetAudience', 'linkedPostId',
+          'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'name', 'objective', 'channels', 'status',
+          'dailyBudget', 'totalSpend', 'impressions', 'clicks',
+          'conversions', 'roas', 'targetAudience', 'linkedPostId',
+          'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.ownerId)
+        && data.ownerId == request.auth.uid
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 140
+        && data.objective in ['conversions', 'awareness', 'traffic', 'video_views']
+        && isValidChannels(data.channels)
+        && data.status in ['draft', 'active', 'paused', 'completed']
+        && data.dailyBudget is number && data.dailyBudget >= 5 && data.dailyBudget <= 50000
+        && data.totalSpend is number && data.totalSpend >= 0 && data.totalSpend <= 5000000
+        && data.impressions is int && data.impressions >= 0 && data.impressions <= 1000000000
+        && data.clicks is int && data.clicks >= 0 && data.clicks <= 100000000
+        && data.conversions is int && data.conversions >= 0 && data.conversions <= 10000000
+        && data.roas is number && data.roas >= 0 && data.roas <= 1000
+        && data.targetAudience is string && data.targetAudience.size() <= 300
+        && data.linkedPostId is string && data.linkedPostId.size() <= 128
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // Validation Blueprint: CampaignFolder
+    function isValidCampaignFolder(data) {
+      return data.keys().hasAll([
+          'ownerId', 'campaignId', 'brief', 'visualDirection', 'brandNotes',
+          'assignedCharacterIds', 'deliverables', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'campaignId', 'brief', 'visualDirection', 'brandNotes',
+          'assignedCharacterIds', 'deliverables', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.ownerId)
+        && data.ownerId == request.auth.uid
+        && isValidId(data.campaignId)
+        && data.brief is string && data.brief.size() <= 2000
+        && data.visualDirection is string && data.visualDirection.size() <= 1000
+        && data.brandNotes is string && data.brandNotes.size() <= 1000
+        && isValidStringList(data.assignedCharacterIds, 20, 128)
+        && isValidMapList(data.deliverables, 30)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // Validation Blueprint: CampaignAsset
+    function isValidCampaignAsset(data) {
+      return data.keys().hasAll([
+          'ownerId', 'campaignId', 'name', 'assetType', 'source',
+          'mediaUrl', 'aspectRatio', 'dimensions', 'durationSec',
+          'notes', 'tags', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'campaignId', 'name', 'assetType', 'source',
+          'mediaUrl', 'aspectRatio', 'dimensions', 'durationSec',
+          'notes', 'tags', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.ownerId)
+        && data.ownerId == request.auth.uid
+        && isValidId(data.campaignId)
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 140
+        && data.assetType in ['image', 'video', 'reference', 'copy_deck']
+        && data.source in ['studio', 'imported', 'generated', 'character_ref']
+        && data.mediaUrl is string && data.mediaUrl.size() <= 500
+        && data.aspectRatio in ['1:1', '4:5', '9:16', '16:9']
+        && data.dimensions is string && data.dimensions.size() <= 40
+        && data.durationSec is number && data.durationSec >= 0 && data.durationSec <= 7200
+        && data.notes is string && data.notes.size() <= 500
+        && isValidStringList(data.tags, 10, 40)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // Validation Blueprint: CharacterBible
+    function isValidCharacterBible(data) {
+      return data.keys().hasAll([
+          'ownerId', 'name', 'role', 'archetype', 'ageRange', 'status',
+          'masterSeed', 'modelProfile', 'consistencyPrompt', 'negativePrompt',
+          'bio', 'voiceTone', 'appearance', 'wardrobe', 'lightingStyle',
+          'catchphrases', 'paletteHexes', 'campaignIds', 'primaryImageUrl',
+          'referenceSheets', 'seedPresets', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'name', 'role', 'archetype', 'ageRange', 'status',
+          'masterSeed', 'modelProfile', 'consistencyPrompt', 'negativePrompt',
+          'bio', 'voiceTone', 'appearance', 'wardrobe', 'lightingStyle',
+          'catchphrases', 'paletteHexes', 'campaignIds', 'primaryImageUrl',
+          'referenceSheets', 'seedPresets', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.ownerId)
+        && data.ownerId == request.auth.uid
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 120
+        && data.role is string && data.role.size() <= 120
+        && data.archetype is string && data.archetype.size() <= 80
+        && data.ageRange is string && data.ageRange.size() <= 40
+        && data.status in ['active', 'draft', 'archived']
+        && data.masterSeed is int && data.masterSeed >= 0 && data.masterSeed <= 2147483647
+        && data.modelProfile is string && data.modelProfile.size() <= 80
+        && data.consistencyPrompt is string && data.consistencyPrompt.size() <= 1500
+        && data.negativePrompt is string && data.negativePrompt.size() <= 600
+        && data.bio is string && data.bio.size() <= 1500
+        && data.voiceTone is string && data.voiceTone.size() <= 300
+        && data.appearance is string && data.appearance.size() <= 1000
+        && data.wardrobe is string && data.wardrobe.size() <= 800
+        && data.lightingStyle is string && data.lightingStyle.size() <= 400
+        && isValidStringList(data.catchphrases, 10, 140)
+        && isValidStringList(data.paletteHexes, 8, 16)
+        && isValidStringList(data.campaignIds, 20, 128)
+        && data.primaryImageUrl is string && data.primaryImageUrl.size() <= 500
+        && isValidMapList(data.referenceSheets, 12)
+        && isValidMapList(data.seedPresets, 12)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    match /posts/{postId} {
+      allow get: if isVerifiedUser()
+        && isValidId(postId)
+        && existing().ownerId == request.auth.uid;
+
+      allow list: if isVerifiedUser()
+        && resource.data.ownerId == request.auth.uid;
+
+      allow create: if isVerifiedUser()
+        && isValidId(postId)
+        && isValidPost(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isVerifiedUser()
+        && isValidId(postId)
+        && isValidPost(incoming())
+        && existing().ownerId == request.auth.uid
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && existing().status != 'archived'
+        && (
+          // Action: Edit Creative Content
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'title', 'hook', 'caption', 'callToAction', 'hashtags',
+            'channels', 'mediaUrl', 'aspectRatio', 'scheduledFor', 'updatedAt'
+          ]) ||
+          // Action: Publish / Schedule / Archive Transition
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'status', 'scheduledFor', 'publishReceiptId', 'updatedAt'
+          ])
+        );
+
+      allow delete: if isVerifiedUser()
+        && isValidId(postId)
+        && existing().ownerId == request.auth.uid;
+    }
+
+    match /campaigns/{campaignId} {
+      allow get: if isVerifiedUser()
+        && isValidId(campaignId)
+        && existing().ownerId == request.auth.uid;
+
+      allow list: if isVerifiedUser()
+        && resource.data.ownerId == request.auth.uid;
+
+      allow create: if isVerifiedUser()
+        && isValidId(campaignId)
+        && isValidCampaign(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isVerifiedUser()
+        && isValidId(campaignId)
+        && isValidCampaign(incoming())
+        && existing().ownerId == request.auth.uid
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && existing().status != 'completed'
+        && (
+          // Action: Update Delivery Status
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'status', 'updatedAt'
+          ]) ||
+          // Action: Update Budget & Targeting
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'name', 'objective', 'channels', 'dailyBudget', 'targetAudience', 'linkedPostId', 'updatedAt'
+          ]) ||
+          // Action: Sync Performance Telemetry
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'totalSpend', 'impressions', 'clicks', 'conversions', 'roas', 'updatedAt'
+          ])
+        );
+
+      allow delete: if isVerifiedUser()
+        && isValidId(campaignId)
+        && existing().ownerId == request.auth.uid;
+    }
+
+    match /campaignFolders/{folderId} {
+      allow get: if isVerifiedUser()
+        && isValidId(folderId)
+        && existing().ownerId == request.auth.uid;
+
+      allow list: if isVerifiedUser()
+        && resource.data.ownerId == request.auth.uid;
+
+      allow create: if isVerifiedUser()
+        && isValidId(folderId)
+        && isValidCampaignFolder(incoming())
+        && incoming().campaignId == folderId
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && existsAfter(/databases/$(database)/documents/campaigns/$(incoming().campaignId))
+        && getAfter(/databases/$(database)/documents/campaigns/$(incoming().campaignId)).data.ownerId == request.auth.uid;
+
+      allow update: if isVerifiedUser()
+        && isValidId(folderId)
+        && isValidCampaignFolder(incoming())
+        && existing().ownerId == request.auth.uid
+        && incoming().ownerId == existing().ownerId
+        && incoming().campaignId == existing().campaignId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          // Action: Update Creative Brief & Direction
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'brief', 'visualDirection', 'brandNotes', 'updatedAt'
+          ]) ||
+          // Action: Update Cast Character Assignments
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'assignedCharacterIds', 'updatedAt'
+          ]) ||
+          // Action: Update Deliverables Checklist
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'deliverables', 'updatedAt'
+          ])
+        );
+
+      allow delete: if isVerifiedUser()
+        && isValidId(folderId)
+        && existing().ownerId == request.auth.uid;
+    }
+
+    match /campaignAssets/{assetId} {
+      allow get: if isVerifiedUser()
+        && isValidId(assetId)
+        && existing().ownerId == request.auth.uid;
+
+      allow list: if isVerifiedUser()
+        && resource.data.ownerId == request.auth.uid;
+
+      allow create: if isVerifiedUser()
+        && isValidId(assetId)
+        && isValidCampaignAsset(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && existsAfter(/databases/$(database)/documents/campaigns/$(incoming().campaignId))
+        && getAfter(/databases/$(database)/documents/campaigns/$(incoming().campaignId)).data.ownerId == request.auth.uid;
+
+      allow update: if isVerifiedUser()
+        && isValidId(assetId)
+        && isValidCampaignAsset(incoming())
+        && existing().ownerId == request.auth.uid
+        && incoming().ownerId == existing().ownerId
+        && incoming().campaignId == existing().campaignId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          // Action: Edit Asset Metadata
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'name', 'notes', 'tags', 'aspectRatio', 'updatedAt'
+          ])
+        );
+
+      allow delete: if isVerifiedUser()
+        && isValidId(assetId)
+        && existing().ownerId == request.auth.uid;
+    }
+
+    match /characters/{characterId} {
+      allow get: if isVerifiedUser()
+        && isValidId(characterId)
+        && existing().ownerId == request.auth.uid;
+
+      allow list: if isVerifiedUser()
+        && resource.data.ownerId == request.auth.uid;
+
+      allow create: if isVerifiedUser()
+        && isValidId(characterId)
+        && isValidCharacterBible(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isVerifiedUser()
+        && isValidId(characterId)
+        && isValidCharacterBible(incoming())
+        && existing().ownerId == request.auth.uid
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && existing().status != 'archived'
+        && (
+          // Action: Update Character Bible Details & Visual DNA
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'name', 'role', 'archetype', 'ageRange', 'masterSeed', 'modelProfile',
+            'consistencyPrompt', 'negativePrompt', 'bio', 'voiceTone', 'appearance',
+            'wardrobe', 'lightingStyle', 'catchphrases', 'paletteHexes',
+            'primaryImageUrl', 'updatedAt'
+          ]) ||
+          // Action: Update Reference Sheets & Seed Variants
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'primaryImageUrl', 'referenceSheets', 'seedPresets', 'masterSeed', 'updatedAt'
+          ]) ||
+          // Action: Update Campaign Links or Archive Status
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'campaignIds', 'status', 'updatedAt'
+          ])
+        );
+
+      allow delete: if isVerifiedUser()
+        && isValidId(characterId)
+        && existing().ownerId == request.auth.uid;
+    }
+  }
+}

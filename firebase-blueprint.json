@@ -1,0 +1,508 @@
+{
+  "entities": {
+    "SocialPost": {
+      "title": "SocialPost",
+      "description": "A multi-channel social media post or ad creative authored in Meridian Ad Studio.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID of the post owner."
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 140,
+          "description": "Internal campaign or post title."
+        },
+        "hook": {
+          "type": "string",
+          "maxLength": 180,
+          "description": "Opening scroll-stopper line or video hook."
+        },
+        "caption": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 2200,
+          "description": "Primary post body copy or ad description."
+        },
+        "callToAction": {
+          "type": "string",
+          "maxLength": 60,
+          "description": "Call-to-action button label such as Shop Now or Watch More."
+        },
+        "hashtags": {
+          "type": "array",
+          "description": "Bounded list of up to 15 hashtags without spaces."
+        },
+        "channels": {
+          "type": "array",
+          "description": "Target platforms from instagram, tiktok, facebook, youtube."
+        },
+        "mediaUrl": {
+          "type": "string",
+          "maxLength": 500,
+          "description": "Relative asset path or HTTPS image URL for the creative."
+        },
+        "aspectRatio": {
+          "type": "string",
+          "enum": ["1:1", "4:5", "9:16", "16:9"],
+          "description": "Target crop aspect ratio."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["draft", "scheduled", "published", "archived"],
+          "description": "Publishing lifecycle status. archived is terminal."
+        },
+        "scheduledFor": {
+          "type": "string",
+          "maxLength": 64,
+          "description": "ISO date-time string for scheduled release or empty string."
+        },
+        "publishReceiptId": {
+          "type": "string",
+          "maxLength": 128,
+          "description": "External or sandbox publish receipt identifier."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of creation."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of last update."
+        }
+      },
+      "required": [
+        "ownerId",
+        "title",
+        "hook",
+        "caption",
+        "callToAction",
+        "hashtags",
+        "channels",
+        "mediaUrl",
+        "aspectRatio",
+        "status",
+        "scheduledFor",
+        "publishReceiptId",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "AdCampaign": {
+      "title": "AdCampaign",
+      "description": "A paid social ad campaign spanning Instagram, TikTok, Facebook, and YouTube.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID of the campaign owner."
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 140,
+          "description": "Ad campaign display name."
+        },
+        "objective": {
+          "type": "string",
+          "enum": ["conversions", "awareness", "traffic", "video_views"],
+          "description": "Primary optimization objective."
+        },
+        "channels": {
+          "type": "array",
+          "description": "Active ad placements from instagram, tiktok, facebook, youtube."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["draft", "active", "paused", "completed"],
+          "description": "Campaign delivery status. completed is terminal."
+        },
+        "dailyBudget": {
+          "type": "number",
+          "description": "Daily ad spend cap in USD (5 to 50000)."
+        },
+        "totalSpend": {
+          "type": "number",
+          "description": "Total spend accrued in USD."
+        },
+        "impressions": {
+          "type": "integer",
+          "description": "Total served impressions."
+        },
+        "clicks": {
+          "type": "integer",
+          "description": "Total ad clicks."
+        },
+        "conversions": {
+          "type": "integer",
+          "description": "Attributed conversions."
+        },
+        "roas": {
+          "type": "number",
+          "description": "Return on ad spend multiplier."
+        },
+        "targetAudience": {
+          "type": "string",
+          "maxLength": 300,
+          "description": "Audience targeting summary."
+        },
+        "linkedPostId": {
+          "type": "string",
+          "maxLength": 128,
+          "description": "Optional associated SocialPost ID."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of creation."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of last update."
+        }
+      },
+      "required": [
+        "ownerId",
+        "name",
+        "objective",
+        "channels",
+        "status",
+        "dailyBudget",
+        "totalSpend",
+        "impressions",
+        "clicks",
+        "conversions",
+        "roas",
+        "targetAudience",
+        "linkedPostId",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "CampaignFolder": {
+      "title": "CampaignFolder",
+      "description": "Detailed project folder workspace metadata for an AdCampaign including creative brief, deliverables checklist, and assigned character bibles.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID of the folder owner."
+        },
+        "campaignId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Associated AdCampaign document ID."
+        },
+        "brief": {
+          "type": "string",
+          "maxLength": 2000,
+          "description": "Creative brief and messaging strategy for the campaign project."
+        },
+        "visualDirection": {
+          "type": "string",
+          "maxLength": 1000,
+          "description": "Lighting, pacing, typography, and art direction notes."
+        },
+        "brandNotes": {
+          "type": "string",
+          "maxLength": 1000,
+          "description": "Compliance notes, mandatory claims, and guardrails."
+        },
+        "assignedCharacterIds": {
+          "type": "array",
+          "description": "Bounded list of up to 20 CharacterBible IDs cast in this campaign."
+        },
+        "deliverables": {
+          "type": "array",
+          "description": "Bounded list of up to 30 deliverable checklist objects."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of creation."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of last update."
+        }
+      },
+      "required": [
+        "ownerId",
+        "campaignId",
+        "brief",
+        "visualDirection",
+        "brandNotes",
+        "assignedCharacterIds",
+        "deliverables",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "CampaignAsset": {
+      "title": "CampaignAsset",
+      "description": "A visual, video, or reference asset stored inside an Ad Campaign project folder.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID of the asset owner."
+        },
+        "campaignId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Parent AdCampaign ID."
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 140,
+          "description": "Display filename or asset label."
+        },
+        "assetType": {
+          "type": "string",
+          "enum": ["image", "video", "reference", "copy_deck"],
+          "description": "Kind of project asset."
+        },
+        "source": {
+          "type": "string",
+          "enum": ["studio", "imported", "generated", "character_ref"],
+          "description": "Origin of the asset."
+        },
+        "mediaUrl": {
+          "type": "string",
+          "maxLength": 500,
+          "description": "Relative asset path or HTTPS media URL."
+        },
+        "aspectRatio": {
+          "type": "string",
+          "enum": ["1:1", "4:5", "9:16", "16:9"],
+          "description": "Target aspect ratio."
+        },
+        "dimensions": {
+          "type": "string",
+          "maxLength": 40,
+          "description": "Pixel dimensions summary (e.g. 1080x1350)."
+        },
+        "durationSec": {
+          "type": "number",
+          "description": "Video clip duration in seconds (0 for still images)."
+        },
+        "notes": {
+          "type": "string",
+          "maxLength": 500,
+          "description": "Production notes or usage guidelines."
+        },
+        "tags": {
+          "type": "array",
+          "description": "Bounded list of up to 10 short asset tags."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of creation."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of last update."
+        }
+      },
+      "required": [
+        "ownerId",
+        "campaignId",
+        "name",
+        "assetType",
+        "source",
+        "mediaUrl",
+        "aspectRatio",
+        "dimensions",
+        "durationSec",
+        "notes",
+        "tags",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "CharacterBible": {
+      "title": "CharacterBible",
+      "description": "A complete brand character bible with visual consistency DNA, locked generation seeds, and reference image sheets.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID of the character bible owner."
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "description": "Character full name."
+        },
+        "role": {
+          "type": "string",
+          "maxLength": 120,
+          "description": "Campaign role or title (e.g. Lead Skincare Ambassador)."
+        },
+        "archetype": {
+          "type": "string",
+          "maxLength": 80,
+          "description": "Persona archetype."
+        },
+        "ageRange": {
+          "type": "string",
+          "maxLength": 40,
+          "description": "Age or demographic descriptor."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["active", "draft", "archived"],
+          "description": "Character bible status. archived is terminal."
+        },
+        "masterSeed": {
+          "type": "integer",
+          "description": "Primary deterministic generation seed (0 to 2147483647)."
+        },
+        "modelProfile": {
+          "type": "string",
+          "maxLength": 80,
+          "description": "Target image/video model profile or OmniRoute preset."
+        },
+        "consistencyPrompt": {
+          "type": "string",
+          "maxLength": 1500,
+          "description": "Canonical character DNA prompt for repeatable generations."
+        },
+        "negativePrompt": {
+          "type": "string",
+          "maxLength": 600,
+          "description": "Visual traits to exclude during generation."
+        },
+        "bio": {
+          "type": "string",
+          "maxLength": 1500,
+          "description": "Character backstory, motivation, and brand narrative."
+        },
+        "voiceTone": {
+          "type": "string",
+          "maxLength": 300,
+          "description": "Dialogue cadence, vocabulary, and delivery style."
+        },
+        "appearance": {
+          "type": "string",
+          "maxLength": 1000,
+          "description": "Physical features, hair, eyes, posture, and skin details."
+        },
+        "wardrobe": {
+          "type": "string",
+          "maxLength": 800,
+          "description": "Signature garments, fabrics, and accessories."
+        },
+        "lightingStyle": {
+          "type": "string",
+          "maxLength": 400,
+          "description": "Camera lens, lighting setup, and film grading specs."
+        },
+        "catchphrases": {
+          "type": "array",
+          "description": "Bounded list of up to 10 signature lines or hooks."
+        },
+        "paletteHexes": {
+          "type": "array",
+          "description": "Bounded list of up to 8 hex color codes."
+        },
+        "campaignIds": {
+          "type": "array",
+          "description": "Bounded list of up to 20 linked campaign IDs."
+        },
+        "primaryImageUrl": {
+          "type": "string",
+          "maxLength": 500,
+          "description": "Canonical portrait asset path or HTTPS URL."
+        },
+        "referenceSheets": {
+          "type": "array",
+          "description": "Bounded list of up to 12 reference image sheet entries with angle and seed."
+        },
+        "seedPresets": {
+          "type": "array",
+          "description": "Bounded list of up to 12 expression/pose seed variants."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of creation."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of last update."
+        }
+      },
+      "required": [
+        "ownerId",
+        "name",
+        "role",
+        "archetype",
+        "ageRange",
+        "status",
+        "masterSeed",
+        "modelProfile",
+        "consistencyPrompt",
+        "negativePrompt",
+        "bio",
+        "voiceTone",
+        "appearance",
+        "wardrobe",
+        "lightingStyle",
+        "catchphrases",
+        "paletteHexes",
+        "campaignIds",
+        "primaryImageUrl",
+        "referenceSheets",
+        "seedPresets",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/posts/{postId}": {
+      "schema": { "$ref": "#/entities/SocialPost" },
+      "description": "User-owned multi-channel social posts and ad creatives."
+    },
+    "/campaigns/{campaignId}": {
+      "schema": { "$ref": "#/entities/AdCampaign" },
+      "description": "User-owned paid ad campaigns across Instagram, TikTok, Facebook, and YouTube."
+    },
+    "/campaignFolders/{folderId}": {
+      "schema": { "$ref": "#/entities/CampaignFolder" },
+      "description": "User-owned detailed project folder workspaces paired with AdCampaign records."
+    },
+    "/campaignAssets/{assetId}": {
+      "schema": { "$ref": "#/entities/CampaignAsset" },
+      "description": "User-owned campaign media assets, imports, and reference files belonging to a campaign folder."
+    },
+    "/characters/{characterId}": {
+      "schema": { "$ref": "#/entities/CharacterBible" },
+      "description": "User-owned character bibles, canonical image reference sheets, and deterministic generation seed database."
+    }
+  }
+}
